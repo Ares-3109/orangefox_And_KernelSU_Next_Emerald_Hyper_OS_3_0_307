@@ -72,13 +72,21 @@ jobs:
           cd ~/fox_16.0
           export ALLOW_MISSING_DEPENDENCIES=true
           export LC_ALL="C"
+          export FOX_BUILD_DEVICE="emerald"
+          set +e
+          set +o pipefail
           source build/envsetup.sh
           source device/xiaomi/emerald/vendorsetup.sh emerald
-          lunch twrp_emerald-eng || lunch twrp_emerald-bp2a-eng || lunch twrp_emerald-bp1a-eng
+          lunch twrp_emerald-eng || lunch twrp_emerald-bp2a-eng || lunch twrp_emerald-bp1a-eng || lunch twrp_emerald-trunk_staging-eng
+          LUNCH_RC=$?
+          if [ "$LUNCH_RC" -ne 0 ]; then
+            echo "Error: lunch failed with code $LUNCH_RC"
+            exit 1
+          fi
           if command -v mka >/dev/null 2>&1; then
-            mka vendorbootimage
+            mka vendorbootimage || exit $?
           else
-            m -j$(nproc --all) vendorbootimage
+            m -j$(nproc --all) vendorbootimage || exit $?
           fi
 
       - name: Collect output files
