@@ -22,13 +22,12 @@ if [ -z "$1" -a -z "$FOX_BUILD_DEVICE" ]; then
 fi
 
 if [ "$1" = "$FDEVICE" -o "$FOX_BUILD_DEVICE" = "$FDEVICE" ]; then
-    export FOX_AB_DEVICE=1
-    # Recovery ramdisk lives in vendor_boot (no dedicated recovery partition)
-    export FOX_VENDOR_BOOT_RECOVERY=1
-    export FOX_USE_SED_BINARY=1
-    export FOX_USE_TAR_BINARY=1
-    # Disabled to keep vendor_boot under 64 MiB with LZ4:
-    # bash (~807 KiB lz4-12) and app manager/aapt (~724 KiB lz4-12).
-    # Nano is built from sources by default in fox_16.0; FOX_USE_NANO_EDITOR is obsolete
-    export OF_USE_LZMA_COMPRESSION=1
+   export FOX_AB_DEVICE=1
+   # Recovery ramdisk lives in vendor_boot (no dedicated recovery partition)
+   export FOX_VENDOR_BOOT_RECOVERY=1
+   # Reduce recovery ramdisk size to fit alongside HyperOS 3 in 64 MiB
+   export FOX_DRASTIC_SIZE_REDUCTION=1
+   export FOX_DELETE_AROMAFM=1
+   export FOX_DELETE_INITD_ADDON=1
+   export OF_USE_LZMA_COMPRESSION=1
 fi
