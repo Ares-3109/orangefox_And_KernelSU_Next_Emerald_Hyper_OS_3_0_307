@@ -1,0 +1,100 @@
+name: Build Slim OrangeFox (emerald)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 180
+
+    steps:
+      - name: Checkout your device tree
+        uses: actions/checkout@v4
+
+      - name: Free disk space on runner
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          sudo apt-get clean
+          df -h
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y \
+            bc bison build-essential ccache curl flex g++-multilib gcc-multilib \
+            git git-lfs gnupg gperf imagemagick lib32z1-dev liblz4-tool \
+            libncurses-dev libssl-dev libxml2 libxml2-utils lzop pngcrush \
+            rsync schedtool squashfs-tools xsltproc zip zlib1g-dev \
+            python3 python-is-python3 cpio zstd
+          mkdir -p ~/bin
+          curl -sL https://storage.googleapis.com/git-repo-downloads/repo -o ~/bin/repo
+          chmod a+x ~/bin/repo
+          echo "$HOME/bin" >> $GITHUB_PATH
+
+      - name: Sync OrangeFox fox_16.0 sources
+        run: |
+          git config --global user.name "Builder"
+          git config --global user.email "builder@example.com"
+          git config --global color.ui false
+          mkdir -p ~/fox_16.0
+          if git clone --depth=1 https://gitlab.com/OrangeFox/sync.git ~/fox_sync && \
+             cd ~/fox_sync && ./orangefox_sync.sh --branch 16.0 --path ~/fox_16.0; then
+            echo "Synced via orangefox_sync.sh"
+          else
+            cd ~/fox_16.0
+            repo init --depth=1 -u https://gitlab.com/OrangeFox/Manifest.git -b fox_16.0
+            repo sync -c --no-clone-bundle --no-tags --optimized-fetch --prune -j$(nproc --all)
+          fi
+
+      - name: Setup device tree, kernel prebuilts, and patches
+        run: |
+          rm -rf ~/fox_16.0/device/xiaomi/emerald ~/fox_16.0/device/xiaomi/emerald-kernel
+          mkdir -p ~/fox_16.0/device/xiaomi/emerald
+          cp -a "$GITHUB_WORKSPACE/." ~/fox_16.0/device/xiaomi/emerald/
+          git clone --depth=1 -b main https://github.com/emerald-lineage/android_device_xiaomi_emerald-kernel.git ~/fox_16.0/device/xiaomi/emerald-kernel
+
+          if [ -f "$GITHUB_WORKSPACE/patches/orangefox-recovery-b30.patch" ]; then
+            git -C ~/fox_16.0/bootable/recovery apply --check "$GITHUB_WORKSPACE/patches/orangefox-recovery-b30.patch" && \
+              git -C ~/fox_16.0/bootable/recovery apply "$GITHUB_WORKSPACE/patches/orangefox-recovery-b30.patch" || \
+              echo "Warning: recovery patch skipped or already applied"
+          fi
+
+          if [ -f "$GITHUB_WORKSPACE/patches/orangefox-vendor-recovery-build27.patch" ]; then
+            git -C ~/fox_16.0/vendor/recovery apply --check "$GITHUB_WORKSPACE/patches/orangefox-vendor-recovery-build27.patch" && \
+              git -C ~/fox_16.0/vendor/recovery apply "$GITHUB_WORKSPACE/patches/orangefox-vendor-recovery-build27.patch" || \
+              echo "Warning: vendor/recovery patch skipped or already applied"
+          fi
+
+      - name: Build vendorbootimage
+        shell: bash
+        run: |
+          cd ~/fox_16.0
+          export ALLOW_MISSING_DEPENDENCIES=true
+          export LC_ALL="C"
+          source build/envsetup.sh
+          source device/xiaomi/emerald/vendorsetup.sh emerald
+          lunch twrp_emerald-eng || lunch twrp_emerald-bp2a-eng || lunch twrp_emerald-bp1a-eng
+          if command -v mka >/dev/null 2>&1; then
+            mka vendorbootimage
+          else
+            m -j$(nproc --all) vendorbootimage
+          fi
+
+      - name: Collect output files
+        run: |
+          mkdir -p ~/out_files
+          OUT_DIR=~/fox_16.0/out/target/product/emerald
+          ls -lh "$OUT_DIR"
+          cp -v "$OUT_DIR"/vendor_boot.img ~/out_files/ || true
+          cp -v "$OUT_DIR"/OrangeFox-*.zip ~/out_files/ || true
+          cp -v "$OUT_DIR"/ramdisk-recovery.cpio ~/out_files/ || true
+          cp -v "$OUT_DIR"/vendor_ramdisk_recovery.cpio ~/out_files/ || true
+          ls -lh ~/out_files
+
+      - name: Upload built files
+        uses: actions/upload-artifact@v4
+        with:
+          name: OrangeFox-emerald-slim
+          path: ~/out_files/
+          retention-days: 7
