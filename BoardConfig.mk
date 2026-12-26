@@ -173,7 +173,7 @@ TW_USE_LEGACY_BATTERY_SERVICES := true
 # adds the MTP function (ffs.mtp) and the mtp,adb composition (no f_mtp in kernel).
 TW_EXCLUDE_DEFAULT_USB_INIT := true
 TW_HAS_MTP := true
-TW_INCLUDE_FASTBOOTD := true
+# TW_INCLUDE_FASTBOOTD := true
 # libxml2 is not linked by any recovery binary; drop it to keep vendor_boot under 64 MiB.
 TW_EXCLUDE_LIBXML2 := true
 # Decryption: FBE v2 + metadata encryption via the stock MITEE KeyMint 4.0 / gatekeeper stack
@@ -191,6 +191,7 @@ RECOVERY_LIBRARY_SOURCE_FILES += $(TARGET_OUT_SHARED_LIBRARIES)/libsysutils.so
 # All modules are already loaded by first-stage init; haptic.ko is deduped from /proc/modules.
 TW_LOAD_VENDOR_MODULES := "haptic.ko flashlight.ko flashlights-mt6789.ko"
 TW_INCLUDE_NTFS_3G := true
+TW_EXTRA_LANGUAGES := false
 TW_INCLUDE_F2FS := true
 TW_EXCLUDE_APEX := true
 TW_NO_SCREEN_BLANK := true
