@@ -21,7 +21,7 @@ PRODUCT_SOONG_NAMESPACES += $(DEVICE_PATH)/create_pl_dev
 PRODUCT_PACKAGES += create_pl_dev create_pl_dev.recovery
 
 # Userspace fastboot (fastbootd) for dynamic partitions / slot switching.
-PRODUCT_PACKAGES += fastbootd
+# PRODUCT_PACKAGES += fastbootd
 
 # The prebuilt magiskboot (OrangeFox fox_16.0) is aligned to 4K pages, while the default
 # Android 16 arm64 check expects 16K-aligned ELF segments. The device uses 4K pages
