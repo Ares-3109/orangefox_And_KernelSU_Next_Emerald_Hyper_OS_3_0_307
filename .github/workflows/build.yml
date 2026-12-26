@@ -12,10 +12,23 @@ jobs:
       - name: Checkout your device tree
         uses: actions/checkout@v4
 
-      - name: Free disk space on runner
+      - name: Free disk space and add swap
         run: |
-          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache /usr/local/share/boost /usr/local/share/chromium
           sudo apt-get clean
+          sudo swapoff -a || true
+          sudo rm -f /mnt/swapfile /swapfile
+          AVAIL_MNT=$(df --output=avail -BG /mnt 2>/dev/null | tail -n 1 | tr -dc '0-9')
+          if [ "${AVAIL_MNT:-0}" -ge 12 ]; then
+            SWAP_PATH=/mnt/swapfile
+          else
+            SWAP_PATH=/swapfile
+          fi
+          sudo fallocate -l 10G "$SWAP_PATH" || sudo dd if=/dev/zero of="$SWAP_PATH" bs=1M count=10240
+          sudo chmod 600 "$SWAP_PATH"
+          sudo mkswap "$SWAP_PATH"
+          sudo swapon "$SWAP_PATH"
+          free -h
           df -h
 
       - name: Install build dependencies
@@ -70,6 +83,8 @@ jobs:
         shell: bash
         run: |
           cd ~/fox_16.0
+          free -h
+          df -h
           export ALLOW_MISSING_DEPENDENCIES=true
           export LC_ALL="C"
           export FOX_BUILD_DEVICE="emerald"
@@ -84,7 +99,7 @@ jobs:
             exit 1
           fi
           if command -v mka >/dev/null 2>&1; then
-            mka vendorbootimage || exit $?
+            mka -j$(nproc --all) vendorbootimage || exit $?
           else
             m -j$(nproc --all) vendorbootimage || exit $?
           fi
