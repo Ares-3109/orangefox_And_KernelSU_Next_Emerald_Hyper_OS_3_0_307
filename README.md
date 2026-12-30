@@ -1,7 +1,7 @@
 OrangeFox Recovery R12.0 + KernelSU-Next | A16 (fox_16.0) | UNOFFICIAL Repack (Stock HyperOS 3) | for REDMI Note 13 Pro 4G / POCO M6 Pro 4G #emerald
 Released: 26/12/26
 
-⚠️ IMPORTANT: For Stock HyperOS 3 (3.0.307) ONLY! Do NOT flash on HyperOS 2, AOSP, or different kernel versions — always back up your stock vendor_boot.img first.
+⚠️ IMPORTANT: For Stock HyperOS 3  ONLY! Do NOT flash on HyperOS 2, AOSP, or different kernel versions — always back up your stock vendor_boot.img first.
 
 Notes:
 • All-in-one vendor_boot (header v4, 64 MiB, gzip): combines @oldramdll's OrangeFox Build 30 (R12.0-V28 / fox_16.0) with Stock HyperOS 3 + KernelSU-Next in the same image (no separate boot partition needed)
